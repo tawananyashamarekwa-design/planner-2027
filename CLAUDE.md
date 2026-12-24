@@ -26,14 +26,18 @@ Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Habits,
 - Ask the owner before pushing, changing repository settings or deleting data.
 
 ## Status
-- Done: UI, sign-in, plan import, offline queue, merging, SQL rules. Sync tests pass, and the rules were checked on a real Postgres database.
-- Not yet verified: the GitHub APK build, the app on a real phone, a real Supabase project, and realtime updates (it also refreshes every 60 seconds).
+- Live since 24 December 2026. PC page: https://tawananyashamarekwa-design.github.io/planner-2027/ APK: the repository's Releases page.
+- Done: Supabase project (row-level security on, new sign-ups off), `docs/config.js`, `KEYSTORE_B64` secret, GitHub Pages (`main`, `/docs`), first signed APK (1.1), plan loaded.
+- Checked by the owner on a real phone and PC: a tick syncs PC to phone, phone to PC, and after being offline. `tests/sync_test.py` passes.
+- Not checked separately: whether updates arrive by realtime or by the 60-second refresh, and installing a newer APK over an older one.
 
-## Next steps
-1. Check `docs/config.js`. If it is empty, walk the owner through the Supabase part of `README.md`.
-2. Set up the public repository, the `KEYSTORE_B64` secret and GitHub Pages (`main`, `/docs`).
-3. Push, watch the "Build APK" run, and fix any errors.
-4. Have the owner install the APK, sign in on both devices and check that one tick syncs.
+## Making a change
+1. Edit, then run the test below.
+2. Check that no private file, secret key or personal plan data is included.
+3. Ask the owner, then push to `main`. That updates the PC page and builds a new APK in Releases, which the owner installs over the old one.
+4. For a change that does not affect the app, such as this file, put `[skip ci]` in the commit message so no APK is built.
+
+Later: the workflow's `actions/*@v4` steps give deprecation warnings and need newer versions at some point.
 
 ## Test
 `pip install playwright && playwright install chromium`, then
