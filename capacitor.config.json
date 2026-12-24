@@ -1,0 +1,11 @@
+{
+  "appId": "com.demel.planner2027",
+  "appName": "2027 Planner",
+  "webDir": "docs",
+  "backgroundColor": "#1a0f1f",
+  "plugins": {
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

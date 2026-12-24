@@ -1,0 +1,56 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY_PASS: planner-2027
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Check Supabase settings
+        run: |
+          node -e '
+          global.window = {}; require("./docs/config.js"); const c = window.PLANNER_CONFIG;
+          if (!/^https:\/\/.+/.test(c.url) || !c.key) { console.error("::error::Add your Supabase URL and publishable key to docs/config.js first."); process.exit(1) }
+          if (/^sb_secret_/.test(c.key)) { console.error("::error::That is the SECRET key. Use the publishable key, and reset the secret one in Supabase."); process.exit(1) }'
+      - run: npm ci
+      - run: npx cap add android
+      - run: node scripts/prepare-android.mjs
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -di > android/app/planner.keystore
+          else
+            echo "::warning::No KEYSTORE_B64 secret, so this APK uses a one-time key. You will have to uninstall it before installing the next one."
+            keytool -genkeypair -keystore android/app/planner.keystore -alias planner -storepass "$KEY_PASS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Planner"
+          fi
+      - name: Build
+        working-directory: android
+        run: bash ./gradlew assembleRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release.apk planner-2027.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planner-2027
+          path: planner-2027.apk
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" planner-2027.apk --title "2027 Planner 1.${{ github.run_number }}" --notes "Open this page on your phone and tap planner-2027.apk."
