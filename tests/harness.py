@@ -25,7 +25,11 @@ def api(off):
     if 'logout' in u.path:return r.fulfill(status=204,headers=H)
     if '/rest/v1/docs' in u.path:
       eq=lambda k:a[k][0][3:] if k in a else None
-      if q.method=='GET':return J([x for k,x in sorted(DB.items()) if not eq('path') or k==eq('path')])
+      if q.method=='GET':
+        f=a.get('path',[''])[0];m=lambda k:k==f[3:] if f.startswith('eq.') else not k.startswith(f[9:].rstrip('%*')) if f.startswith('not.like.') else k.startswith(f[5:].rstrip('%*')) if f.startswith('like.') else True
+        l=[x for k,x in sorted(DB.items()) if m(k)];c=a.get('select',['*'])[0].split(',');l=[{k:x[k] for k in c if k in x} for x in l] if c!=['*'] else l
+        return J(l if 'vnd.pgrst.object' not in q.headers.get('accept','') else l[0] if l else None)
+      if q.method=='DELETE':DB.pop(eq('path'),None);return r.fulfill(status=204,headers=H)
       d=json.loads(q.post_data)
       if q.method=='POST':
         if d['path'] in DB:return J({'code':'23505','message':'dup'},409)

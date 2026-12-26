@@ -46,10 +46,11 @@ function createStore(sb, uid, onStatus) {
   const take = r => { if (!server[r.path] || r.version >= server[r.path].v) server[r.path] = { d: r.data, v: r.version } };
   const fail = e => { if (e) throw e };
 
+  // Vision board photos (plan/pic-*) are large, so the page fetches those itself, only when they are looked at.
   async function pull() {
     const size = 1000; let before = canon(server);
     for (let from = 0; ; from += size) {
-      const { data, error } = await sb.from('docs').select('path,data,version').order('path').range(from, from + size - 1);
+      const { data, error } = await sb.from('docs').select('path,data,version').not('path', 'like', 'plan/pic-%').order('path').range(from, from + size - 1);
       fail(error); if (closed) return; data.forEach(take);
       if (data.length < size) break;
     }
@@ -98,7 +99,7 @@ function createStore(sb, uid, onStatus) {
       emit(); onStatus(online ? '' : 'offline'); if (online) push();
       addEventListener('visibilitychange', wake); addEventListener('online', sync); addEventListener('offline', lost);
       poll = setInterval(() => { if (!document.hidden) sync() }, 60000);
-      let t; channel = sb.channel('docs-' + uid).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, m => { if (m.new?.version > (server[m.new.path]?.v || 0)) { clearTimeout(t); t = setTimeout(sync, 250) } }).subscribe();
+      let t; channel = sb.channel('docs-' + uid).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, m => { if (!m.new?.path?.startsWith('plan/pic-') && m.new?.version > (server[m.new.path]?.v || 0)) { clearTimeout(t); t = setTimeout(sync, 250) } }).subscribe();
       return online || Object.keys(server).length > 0;
     },
     waiting: () => Object.keys(pend).length, push, sync,
