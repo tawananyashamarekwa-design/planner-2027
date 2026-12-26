@@ -38,13 +38,12 @@ edit('android/app/build.gradle', [
 
 const v = inner => `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
 <group android:pivotX="54" android:pivotY="54" android:scaleX="0.8" android:scaleY="0.8">${inner}</group></vector>`;
-const svg = rd('docs/icon.svg', 'utf8'), paths = [...svg.matchAll(/<path d="([^"]+)" fill="([^"]+)"/g)].map(m => `<path android:pathData="${m[1]}" android:fillColor="${m[2]}"/>`).join('\n')
-  + '<path android:pathData="M61.4 18a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z" android:fillColor="#ff8fa3"/>';
+const svg = rd('docs/icon.svg', 'utf8'), paths = [...svg.matchAll(/<path d="([^"]+)" fill="([^"]+)"/g)].map(m => `<path android:pathData="${m[1]}" android:fillColor="${m[2]}"/>`).join('\n');
 wr(res + 'drawable/ic_planner.xml', v(paths));
 const icon = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/planner_bg"/><foreground android:drawable="@drawable/ic_planner"/></adaptive-icon>`;
 mk(res + 'mipmap-anydpi-v26', { recursive: true });
 for (const n of ['ic_launcher', 'ic_launcher_round']) wr(`${res}mipmap-anydpi-v26/${n}.xml`, icon);
-wr(res + 'values/planner.xml', '<resources><color name="planner_bg">#1a0f1f</color></resources>');
+wr(res + 'values/planner.xml', '<resources><color name="planner_bg">#000000</color></resources>');
 
 edit(res + 'values/styles.xml', [[
   '<item name="android:background">@drawable/splash</item>',

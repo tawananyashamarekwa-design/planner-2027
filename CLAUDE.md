@@ -17,7 +17,7 @@ A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor
 
 ## Data
 Rows are `path` + `data` per user: `plan/core`, `plan/goals`, `plan/cycles`, `plan/actions`, `plan/miles`, `plan/income`, `days/YYYY-MM-DD`, `reviews/w-YYYY-MM-DD`, `reviews/c-N`.
-Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Habits, weekly scores and the skyline. Days are 0 = Monday to 6 = Sunday.
+Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Habits, weekly scores and the mountains on Overview (one per cycle, a band per week). Days are 0 = Monday to 6 = Sunday.
 A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. An action can have a usual time `at` and minutes `len`; a day's `at` holds changes for that day only, and an `extra` to-do can have `id`, `at` and `len`. Reminder times are in `plan/core` as `rem`; whether they are on is per device. An action can have a `cue` ("After I ...") and a goal can have `who` ("I am someone who ..."). A `done` value of `'l'` means the small version. The running timer (`timer`) and minimized goals (`folded`) stay in each device's localStorage and do not sync.
 
 ## Rules

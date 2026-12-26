@@ -2,14 +2,14 @@
   "appId": "com.demel.planner2027",
   "appName": "2027 Planner",
   "webDir": "docs",
-  "backgroundColor": "#1a0f1f",
+  "backgroundColor": "#000000",
   "plugins": {
     "SystemBars": {
       "initialViewportFitValueHint": "cover"
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_planner",
-      "iconColor": "#ff8fa3"
+      "iconColor": "#2fc4f6"
     }
   }
 }
