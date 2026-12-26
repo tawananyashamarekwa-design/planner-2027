@@ -10,13 +10,13 @@ A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor
 - `scripts/prepare-android.mjs`: icon, colours, signing and version, applied after `npx cap add android`.
 - `.github/workflows/build-apk.yml`: builds the signed APK and adds it to Releases on each push to `main`.
 - `tests/harness.py`: a local copy of the app and a fake Supabase, shared by the tests, which run the app as two devices.
-- `tests/sync_test.py`: sync, merging, plan editing and Overview. `tests/focus_test.py`: must-dos, Just one thing and drifts.
+- `tests/sync_test.py`: sync, merging, plan editing and Overview. `tests/focus_test.py`: must-dos, Just one thing and drifts. `tests/habit_test.py`: cues, never miss twice and identity lines.
 - `README.md`: the owner's setup steps.
 
 ## Data
 Rows are `path` + `data` per user: `plan/core`, `plan/goals`, `plan/cycles`, `plan/actions`, `plan/miles`, `plan/income`, `days/YYYY-MM-DD`, `reviews/w-YYYY-MM-DD`, `reviews/c-N`.
 Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Habits, weekly scores and the skyline. Days are 0 = Monday to 6 = Sunday.
-A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. The running timer (`timer`) and minimized goals (`folded`) stay in each device's localStorage and do not sync.
+A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. An action can have a `cue` ("After I ...") and a goal can have `who` ("I am someone who ..."). A `done` value of `'l'` means the small version. The running timer (`timer`) and minimized goals (`folded`) stay in each device's localStorage and do not sync.
 
 ## Rules
 - The repository is public. Never commit `my-2027-plan.json`, `signing-key.txt`, any `*.keystore`, a password, or a Supabase secret or service_role key. Keep personal goals and amounts out of code, commits and this file.
@@ -30,7 +30,7 @@ A day also holds `must` (up to three action ids picked as must-dos), `drift` (`i
 ## Status
 - Live since 24 December 2026. PC page: https://tawananyashamarekwa-design.github.io/planner-2027/ APK: the repository's Releases page.
 - Done: Supabase project (row-level security on, new sign-ups off), `docs/config.js`, `KEYSTORE_B64` secret, GitHub Pages (`main`, `/docs`), first signed APK (1.1), plan loaded.
-- Checked by the owner on a real phone and PC: a tick syncs PC to phone, phone to PC, and after being offline. Both test files pass.
+- Checked by the owner on a real phone and PC: a tick syncs PC to phone, phone to PC, and after being offline. All three test files pass.
 - Not checked separately: whether updates arrive by realtime or by the 60-second refresh, and installing a newer APK over an older one.
 
 ## Making a change
@@ -43,4 +43,4 @@ Later: the workflow's `actions/*@v4` steps give deprecation warnings and need ne
 
 ## Test
 `pip install playwright && playwright install chromium`, then
-`python tests/sync_test.py PATH_TO_PLAN_FILE` and `python tests/focus_test.py PATH_TO_PLAN_FILE`. They can run at the same time.
+`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus` and `habit`. They can run at the same time.
