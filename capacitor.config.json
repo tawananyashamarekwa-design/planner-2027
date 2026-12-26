@@ -6,6 +6,10 @@
   "plugins": {
     "SystemBars": {
       "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_planner",
+      "iconColor": "#ff8fa3"
     }
   }
 }

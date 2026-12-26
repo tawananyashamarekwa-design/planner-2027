@@ -15,7 +15,10 @@ with sync_playwright() as p:
   B.click('[data-a="go|focus"]');B.wait_for_timeout(300);name=lambda g:g.inner_text('.one h1');one=name(B);ok('one task shown',B.locator('.one').count()==1 and B.locator('.task').count()==0);shot(B,'phone-focus')
   B.click('[data-a=later]');two=name(B);ok('Not now moves on',two!=one);B.click('[data-a=later]');B.click('[data-a=later]');ok('comes back round',name(B)==one)
   want=B.locator('[data-a^=start]').first.get_attribute('data-a').split('|')[1];m=re.search(r'(\d+)\s*min',one);ok('timer uses task length',want==(m.group(1) if m else '15'))
-  B.locator('[data-a^=start]').first.click();B.wait_for_timeout(1300);ok('timer counts down',B.inner_text('#clk').startswith(str(int(want)-1)+':'));shot(B,'phone-timer')
+  B.locator('[data-a^=start]').first.click()
+  try:B.wait_for_function("m=>document.getElementById('clk')?.textContent.startswith(m)".replace('startswith','startsWith'),arg=str(int(want)-1)+':',timeout=8000)
+  except Exception:pass
+  ok('timer counts down',B.inner_text('#clk').startswith(str(int(want)-1)+':'));shot(B,'phone-timer')
   B.click('[data-a=pause]');x=B.inner_text('#clk');B.wait_for_timeout(1300);ok('pause holds',B.inner_text('#clk')==x);B.reload();B.wait_for_timeout(1300);ok('timer survives restart',B.inner_text('#clk')==x and name(B)==one)
   B.click('[data-a=pause]');B.clock.set_system_time('2027-01-12T12:30:00');B.wait_for_timeout(1300);ok('says time is up','Time is up' in B.inner_text('.one') and B.inner_text('#clk')=='0:00')
   B.click('[data-a=done1]');settle(B);ok('Done ticks the task',len(day()['done'])==1 and name(B)!=one);B.click('[data-a=undo]');settle(B);ok('Done can be undone',len(day()['done'])==0)

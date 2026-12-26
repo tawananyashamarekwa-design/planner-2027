@@ -1,9 +1,18 @@
 // Runs after "cap add android": name, icon, colours, version and signing.
-import { readFileSync as rd, writeFileSync as wr, mkdirSync as mk, rmSync as rm, existsSync as ex } from 'node:fs';
+import { readFileSync as rd, writeFileSync as wr, mkdirSync as mk, cpSync as cp } from 'node:fs';
 const res = 'android/app/src/main/res/', edit = (f, list) => { let s = rd(f, 'utf8'); for (const [a, b] of list) { if (!s.includes(a)) throw new Error(`"${a}" not found in ${f}`); s = s.replace(a, b) } wr(f, s) };
 
 edit('android/variables.gradle', [['minSdkVersion = 24', 'minSdkVersion = 26']]);
-edit('android/app/src/main/AndroidManifest.xml', [['android:allowBackup="true"', 'android:allowBackup="false"']]);
+edit('android/app/src/main/AndroidManifest.xml', [['android:allowBackup="true"', 'android:allowBackup="false"'],
+  // Widget, and permission to remind at the exact minute.
+  ['</application>', `    <receiver android:name=".NextWidget" android:exported="false" android:label="Next task">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget_info" />
+        </receiver>
+    </application>`],
+  ['</manifest>', '    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>']]);
+cp('native/java', 'android/app/src/main/java/com/demel/planner2027', { recursive: true });
+cp('native/res', res, { recursive: true });
 
 const run = process.env.GITHUB_RUN_NUMBER || '1';
 edit('android/app/build.gradle', [

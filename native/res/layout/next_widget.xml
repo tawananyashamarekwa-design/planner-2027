@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:background="@drawable/widget_bg">
+    <LinearLayout android:id="@+id/w_text" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:textColor="#f8eef4" android:textSize="16sp" android:text="2027 Planner"/>
+        <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#b9a4c4" android:textSize="13sp"/>
+    </LinearLayout>
+    <TextView android:id="@+id/w_skip" android:layout_width="wrap_content" android:layout_height="48dp" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:textColor="#ff8fa3" android:textSize="15sp" android:text="Skip" android:visibility="gone"/>
+    <TextView android:id="@+id/w_done" android:layout_width="wrap_content" android:layout_height="48dp" android:gravity="center" android:paddingStart="18dp" android:paddingEnd="18dp" android:background="@drawable/widget_btn" android:textColor="#2a0d18" android:textSize="15sp" android:text="Done" android:visibility="gone"/>
+</LinearLayout>
