@@ -10,7 +10,10 @@ edit('android/app/src/main/AndroidManifest.xml', [['android:allowBackup="true"',
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget_info" />
         </receiver>
     </application>`],
-  ['</manifest>', '    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>']]);
+  ['</manifest>', `    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Screen time: the owner turns this on in Settings. The query lets the app show app names. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent></queries>\n</manifest>`]]);
 cp('native/java', 'android/app/src/main/java/com/demel/planner2027', { recursive: true });
 cp('native/res', res, { recursive: true });
 

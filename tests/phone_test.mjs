@@ -34,6 +34,12 @@ if (page) {
     sh(`am broadcast -n ${PKG}/.NextWidget -a ${PKG}.WIDGET_DONE --es d ${day} --es i a1`); await wait(2000);
     const t = await js(`Capacitor.Plugins.Planner.takeTicks().then(r=>r.json)`); ok('widget tick reaches the app', t == JSON.stringify([{ d: day, i: 'a1' }]), t);
     ok('ticks are handed over once', (await js(`Capacitor.Plugins.Planner.takeTicks().then(r=>r.json)`)) == '[]');
+    const P = 'Capacitor.Plugins.Planner'; sh(`appops set ${PKG} GET_USAGE_STATS ignore`);
+    ok('screen time is off by default', (await js(`${P}.usageAllowed().then(r=>r.ok)`)) === false && (await js(`${P}.getUsage({days:8}).then(()=>'read',()=>'refused')`)) == 'refused');
+    await js(`${P}.openUsage().then(()=>1)`); await wait(4000); const top = sh('dumpsys activity activities | grep -iE "ResumedActivity"'); ok('Usage access settings open', /settings/i.test(top), top);
+    sh(`appops set ${PKG} GET_USAGE_STATS allow`); sh('am start -W -a android.settings.SETTINGS'); await wait(12000); sh(`am start -W -n ${PKG}/.MainActivity`); await wait(3000);
+    const u = JSON.parse(await js(`${P}.getUsage({days:8}).then(r=>r.json)`)), us = u.days[day] || {}, sec = us['com.android.settings'] || 0;
+    ok('screen time is measured', (await js(`${P}.usageAllowed().then(r=>r.ok)`)) === true && sec >= 10 && sec <= 60 && us[PKG] > 0, JSON.stringify(u)); console.log('settings', sec, 's, names', JSON.stringify(u.names));
     ok('exact reminders allowed', (await js(`Capacitor.Plugins.LocalNotifications.checkExactNotificationSetting().then(r=>r.exact_alarm)`)) == 'granted');
     await js(`Capacitor.Plugins.LocalNotifications.schedule({notifications:[{id:77,title:'Phone test',body:'On time',channelId:'tasks',schedule:{at:new Date(Date.now()+15000).toISOString(),allowWhileIdle:true},extra:{k:'pm'},actionTypeId:'task'}]}).then(()=>1)`);
     ok('reminder is waiting', (await js(`Capacitor.Plugins.LocalNotifications.getPending().then(r=>r.notifications.length)`)) == 1);
