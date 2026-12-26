@@ -71,7 +71,7 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node tests/phone_test.mjs planner-2027.apk
       - if: failure()
-        run: tail -150 phone-log.txt emulator.log || true
+        run: for f in emulator.log phone-log.txt; do echo "== $f"; tail -n 150 $f || true; done
   publish:
     needs: phone-test
     if: github.ref == 'refs/heads/main'
