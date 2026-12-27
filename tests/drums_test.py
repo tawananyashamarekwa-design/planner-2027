@@ -15,5 +15,11 @@ with sync_playwright() as p:
   ok('phone shows it',B.locator('.rud [aria-pressed=true]').count()==1);ok('fits phone',B.evaluate('document.documentElement.scrollWidth')<=375);shot(B,'article:has(.rud)','drums-ph')
   go(A,'vision');settle(A);ok('vision has a drawing',A.locator(f'[data-a="vis|{i}"] svg').count()==1);shot(A,f'[data-a="vis|{i}"]','drums-art');go(A,'goals')
   swap('keys','Scales');ok('piano progress comes back',[x['done'] for x in G()['items']]==was);swap('drums','Drums');ok('drum progress comes back',[k for k,x in enumerate(G()['items']) if x['done']]==[3])
+  A.click('[data-a=addg]');A.fill('#f-t','New drums');A.select_option('#f-kit','drums');A.click('#df .b');settle(A);g=DB['plan/goals']['data']['items'][-1];ok('can add a new drums goal',g['type']=='drums' and g['t']=='New drums' and len(g['items'])==12 and 'target' not in g)
+  A.click('[data-a=addg]');A.fill('#f-t','Runs');A.fill('#f-target','7');A.click('#df .b');settle(A);g=DB['plan/goals']['data']['items'][-1];ok('counted goals still work',g['type']=='num' and g['target']==7 and g['cur']==0)
+  A.click(f'[data-a="edg|{i}"]');ok('delete button says Delete',A.inner_text('#dlg [data-a=del]')=='Delete');A.click('#dlg [data-a=x]');bad=[]
+  for v in ['overview','vision','goals','planner','today','schedule','habits','progress','reflect']:
+    go(A,v);A.wait_for_timeout(150);bad+=[v] if '${' in A.inner_text('body') else []
+  ok('no code shows on any page',not bad)
   print('errors',errs);b.close()
 sys.exit(1 if BAD or errs else 0)
