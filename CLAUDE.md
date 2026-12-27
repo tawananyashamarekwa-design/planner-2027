@@ -3,7 +3,7 @@
 A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor) and as a PC page (GitHub Pages). Data lives in Supabase and syncs between phone and PC. The owner likes short, summarised answers.
 
 ## Files
-- `docs/index.html`: the whole UI, plain HTML, CSS and JS. No build step or framework. Nine tabs in `V`, plus the Just one thing screen (`focus`), goal drawings in `W`, click actions in `A`.
+- `docs/index.html`: the whole UI, plain HTML, CSS and JS. No build step or framework. Five tabs in `V` (Today is `overview`, then `goals`, `planner`, `progress`, `reflect`), plus another day (`today`) and the Just one thing screen (`focus`). `OLD` sends old addresses to the right tab. Also goal drawings in `W`, click actions in `A`.
 - `docs/store.js`: saves on the device first, then syncs. Three-way merge, with a `version` number per row to catch clashes.
 - `docs/config.js`: Supabase URL and publishable key.
 - `supabase/setup.sql`: the `docs` table, row-level security and realtime. Safe to run again.
@@ -12,13 +12,13 @@ A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor
 - `native/`: Android code for the home screen widget and the `Planner` plugin that feeds it. `prepare-android.mjs` copies it in.
 - `tests/phone_test.mjs` and `scripts/start-phone.sh`: GitHub runs the built APK on a virtual phone. A release only happens if this passes.
 - `tests/harness.py`: a local copy of the app and a fake Supabase, shared by the tests, which run the app as two devices.
-- `tests/sync_test.py`: sync, merging, plan editing and Overview. `tests/focus_test.py`: must-dos, Just one thing and drifts. `tests/habit_test.py`: cues, never miss twice and identity lines. `tests/time_test.py`: schedule, reminders, widget data, fair score, look back and daily copies. `tests/screen_test.py`: screen time. `tests/art_test.py`: payout card, artwork and vision board.
+- `tests/sync_test.py`: sync, merging, plan editing and the main page. `tests/focus_test.py`: must-dos, Just one thing and drifts. `tests/habit_test.py`: cues, never miss twice and identity lines. `tests/time_test.py`: times for tasks, reminders, widget data, fair score, look back and daily copies. `tests/screen_test.py`: screen time. `tests/art_test.py`: payout card, artwork and goal pictures. `tests/drums_test.py`: drums goal and the Delete button.
 - `README.md`: the owner's setup steps.
 
 ## Data
 Rows are `path` + `data` per user: `plan/core`, `plan/goals`, `plan/cycles`, `plan/actions`, `plan/miles`, `plan/income`, `days/YYYY-MM-DD`, `reviews/w-YYYY-MM-DD`, `reviews/c-N`.
-Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Habits, weekly scores and the mountains on Overview (one per cycle, a band per week). Days are 0 = Monday to 6 = Sunday.
-A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. An action can have a usual time `at` and minutes `len`; a day's `at` holds changes for that day only, and an `extra` to-do can have `id`, `at` and `len`. Reminder times are in `plan/core` as `rem`; whether they are on is per device. An action can have a `cue` ("After I ...") and a goal can have `who` ("I am someone who ..."). A `done` value of `'l'` means the small version. The running timer (`timer`) and minimized goals (`folded`) stay in each device's localStorage and do not sync.
+Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Progress, weekly scores and the mountains on the main page (one per cycle, a band per week). Days are 0 = Monday to 6 = Sunday.
+A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. An action can have a usual time `at` and minutes `len`; a day's `at` holds changes for that day only, and an `extra` to-do can have `id`, `at` and `len`. Reminder times are in `plan/core` as `rem`; whether they are on is per device. An action can have a `cue` ("After I ...") and a goal can have `who` ("I am someone who ..."). A `done` value of `'l'` means the small version. The running timer (`timer`) and opened details on Progress (`open`) stay in each device's localStorage and do not sync.
 
 ## Rules
 - The repository is public. Never commit `my-2027-plan.json`, `signing-key.txt`, any `*.keystore`, a password, or a Supabase secret or service_role key. Keep personal goals and amounts out of code, commits and this file.
@@ -32,7 +32,7 @@ A day also holds `must` (up to three action ids picked as must-dos), `drift` (`i
 ## Status
 - Live since 24 December 2026. PC page: https://tawananyashamarekwa-design.github.io/planner-2027/ APK: the repository's Releases page.
 - Done: Supabase project (row-level security on, new sign-ups off), `docs/config.js`, `KEYSTORE_B64` secret, GitHub Pages (`main`, `/docs`), first signed APK (1.1), plan loaded.
-- Checked by the owner on a real phone and PC: a tick syncs PC to phone, phone to PC, and after being offline. All six test files pass.
+- Checked by the owner on a real phone and PC: a tick syncs PC to phone, phone to PC, and after being offline. All test files pass.
 - Not checked separately: whether updates arrive by realtime or by the 60-second refresh, and installing a newer APK over an older one.
 
 ## Reminders, widget and copies
@@ -43,11 +43,16 @@ A day also holds `must` (up to three action ids picked as must-dos), `drift` (`i
 
 ## Screen time
 - `native/java/ScreenTime.java` reads Android usage events once the owner turns on Usage access. Totals can differ a little from the phone's own page.
-- Only the daily total and picked apps are saved, in a day's `scr` (`t` minutes, `a` minutes per app). Picked apps and the limit are in `plan/core` as `scr`. The full app list must never be synced.
+- `native/java/LimitCheck.java` watches the limits while the app is closed and sends one notification per app per day. The page hands it the list with `setLimits`; an empty list stops it. It never wakes a sleeping phone.
+- Only the daily total and picked apps are saved, in a day's `scr` (`t` minutes, `a` minutes per app). Picked apps (each with its own `max` in minutes) and the shared limit are in `plan/core` as `scr`. The full app list must never be synced.
 - Android keeps details for a few days, so past days never shrink and partly forgotten days are skipped.
 
-## Vision board
-- Drawings are code. The owner's photos are rows `plan/pic-<goal id>` or `plan/pic-my-<id>` with `img` (a small JPEG) and `cap`. `store.js` skips them, `getPics` fetches them when the tab opens, and they are not in daily copies. Never add personal photos, names or logos to the repo.
+## Layout
+- The owner has ADHD and wants it minimal. The main page is only: cycles, today, this week. Put anything new behind a tap (More, a goal, or a folded line on Progress), not on the main page.
+- Every task has a time button. There is no schedule page.
+
+## Goal pictures
+- Drawings are code. The owner's photos are rows `plan/pic-<goal id>` or `plan/pic-my-<id>` with `img` (a small JPEG) and `cap`. `store.js` skips them, `getPics` fetches them when Goals opens, and they are not in daily copies. Never add personal photos, names or logos to the repo.
 - The payout card is a goal, with the name and amount in `plan/core` as `pay`. Keep it from looking like a real firm's certificate.
 
 ## Making a change
@@ -61,4 +66,4 @@ Later: the workflow's `actions/*@v4` steps give deprecation warnings and need ne
 
 ## Test
 `pip install playwright && playwright install chromium`, then
-`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen` and `art`. They can run at the same time.
+`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art` and `drums`. They can run at the same time.

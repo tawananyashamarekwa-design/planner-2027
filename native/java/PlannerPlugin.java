@@ -59,6 +59,13 @@ public class PlannerPlugin extends Plugin {
         }
     }
 
+    // Daily limits per app. The phone watches them even when the planner is closed.
+    @PluginMethod
+    public void setLimits(PluginCall call) {
+        LimitCheck.set(getContext(), call.getString("json", "[]"));
+        call.resolve();
+    }
+
     @PluginMethod
     public void takeTicks(PluginCall call) {
         JSObject out = new JSObject();

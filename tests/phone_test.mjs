@@ -40,6 +40,12 @@ if (page) {
     sh(`appops set ${PKG} GET_USAGE_STATS allow`); sh('am start -W -a android.settings.SETTINGS'); await wait(12000); sh(`am start -W -n ${PKG}/.MainActivity`); await wait(3000);
     const u = JSON.parse(await js(`${P}.getUsage({days:8}).then(r=>r.json)`)), us = u.days[day] || {}, sec = us['com.android.settings'] || 0;
     ok('screen time is measured', (await js(`${P}.usageAllowed().then(r=>r.ok)`)) === true && sec >= 10 && sec <= 60 && us[PKG] > 0, JSON.stringify(u)); console.log('settings', sec, 's, names', JSON.stringify(u.names));
+    // A limit a few seconds above what was just used: quiet at first, then a notification while Settings is open.
+    const lim = s => js(`${P}.setLimits({json:${JSON.stringify(JSON.stringify([{ n: 'Limit test', s, a: ['com.android.settings'] }]))}}).then(()=>1)`), seen = () => sh('dumpsys notification --noredact').includes('Limit test: limit reached');
+    await lim(sec + 8); await wait(2000); ok('quiet below the limit', !seen());
+    sh('am start -W -a android.settings.SETTINGS'); let hit = false; const t1 = Date.now(); while (Date.now() - t1 < 60000 && !hit) { await wait(2000); hit = seen() }
+    ok('told when an app passes its limit', hit, sh('dumpsys alarm | grep -A3 LimitCheck').slice(0, 600)); console.log('limit notice after', Math.round((Date.now() - t1) / 1000), 's');
+    sh(`am start -W -n ${PKG}/.MainActivity`); await wait(2000); await js(`${P}.setLimits({json:'[]'}).then(()=>1)`); ok('watching stops when limits are off', !/LIMIT_CHECK/.test(sh('dumpsys alarm').split('Alarm Stats')[0].split('\n').filter(l => /^\s*(RTC|ELAPSED)/.test(l)).join('\n')));
     ok('exact reminders allowed', (await js(`Capacitor.Plugins.LocalNotifications.checkExactNotificationSetting().then(r=>r.exact_alarm)`)) == 'granted');
     await js(`Capacitor.Plugins.LocalNotifications.schedule({notifications:[{id:77,title:'Phone test',body:'On time',channelId:'tasks',schedule:{at:new Date(Date.now()+15000).toISOString(),allowWhileIdle:true},extra:{k:'pm'},actionTypeId:'task'}]}).then(()=>1)`);
     ok('reminder is waiting', (await js(`Capacitor.Plugins.LocalNotifications.getPending().then(r=>r.notifications.length)`)) == 1);

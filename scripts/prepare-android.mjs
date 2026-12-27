@@ -9,8 +9,12 @@ edit('android/app/src/main/AndroidManifest.xml', [['android:allowBackup="true"',
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget_info" />
         </receiver>
+        <receiver android:name=".LimitCheck" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
     </application>`],
   ['</manifest>', `    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Screen time: the owner turns this on in Settings. The query lets the app show app names. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent></queries>\n</manifest>`]]);
