@@ -65,7 +65,9 @@ if (page) {
   const b = u.match(/text="Unlock"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`);
   await pin(); await wait(3000); u = seen(); ok('opens with the PIN', !!b && planner.test(top()) && !!u && !/Your planner is locked/.test(u), top() + u.slice(0, 1500));
   sh('input keyevent KEYCODE_HOME'); await wait(3000); sh(`am start -n ${PKG}/.MainActivity`); await wait(3000); u = seen(); ok('a quick return does not ask again', planner.test(top()) && !!u && !/Your planner is locked/.test(u), top());
-  sh('input keyevent KEYCODE_HOME'); await wait(64000); sh(`am start -n ${PKG}/.MainActivity`); await wait(4000); ok('asks again after a minute away', !planner.test(top()) || /BiometricPrompt|AuthBiometric/i.test(sh('dumpsys window windows')), top());
+  sh('input keyevent KEYCODE_HOME'); await wait(64000); sh(`am start -n ${PKG}/.MainActivity`); 
+  let again = false, t2 = Date.now(); while (!again && Date.now() - t2 < 15000) { await wait(1000); again = /BiometricPrompt|AuthBiometric|ConfirmDevice|ConfirmLock/i.test(top() + sh('dumpsys window windows')) }
+  ok('asks again after a minute away', again, top()); console.log('asked after', Math.round((Date.now() - t2) / 1000), 's'); sh('input keyevent KEYCODE_BACK'); await wait(2500); u = seen(); ok('and shows nothing until then', /Your planner is locked/.test(u), u.slice(0, 1500));
   sh('input keyevent KEYCODE_BACK'); sh('locksettings clear --old 1234');
 }
 const log = adb('logcat', '-d'); writeFileSync('phone-log.txt', log);

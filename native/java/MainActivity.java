@@ -43,9 +43,10 @@ public class MainActivity extends BridgeActivity {
         if (AppLock.locked(this) && !asking && !declined) ask();
     }
 
+    // Not onStop: Android may report that many seconds late.
     @Override
-    public void onStop() {
-        super.onStop();
+    public void onPause() {
+        super.onPause();
         AppLock.leave();
     }
 
