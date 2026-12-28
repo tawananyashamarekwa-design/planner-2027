@@ -67,9 +67,14 @@ if (page) {
   sh('input keyevent KEYCODE_HOME'); await wait(3000); sh(`am start -n ${PKG}/.MainActivity`); await wait(3000); u = seen(); ok('a quick return does not ask again', planner.test(top()) && !!u && !/Your planner is locked/.test(u), top());
   sh('input keyevent KEYCODE_HOME'); await wait(64000); sh(`am start -n ${PKG}/.MainActivity`); 
   let again = false, t2 = Date.now(); while (!again && Date.now() - t2 < 15000) { await wait(1000); again = /BiometricPrompt|AuthBiometric|ConfirmDevice|ConfirmLock/i.test(top() + sh('dumpsys window windows')) }
-  ok('asks again after a minute away', again, top()); console.log('asked after', Math.round((Date.now() - t2) / 1000), 's'); sh('input keyevent KEYCODE_BACK'); await wait(2500); u = seen(); ok('and shows nothing until then', /Your planner is locked/.test(u), u.slice(0, 1500));
+  ok('asks again after a minute away', again, top()); console.log('asked after', Math.round((Date.now() - t2) / 1000), 's'); 
+  // Close the PIN question first: while it is up, only the question can be read from the screen.
+  for (let i = 0; i < 6; i++) { sh('input keyevent KEYCODE_BACK'); await wait(2000); u = seen(); if (u.includes(`package="${PKG}"`)) break }
+  ok('and shows nothing until then', planner.test(top()) && /Your planner is locked/.test(u) && !/text="(Sign in|Email|2027 Planner)"/.test(u), top() + u.slice(0, 1500));
   sh('input keyevent KEYCODE_BACK'); sh('locksettings clear --old 1234');
 }
 const log = adb('logcat', '-d'); writeFileSync('phone-log.txt', log);
-const crash = log.split('\n').filter(l => /FATAL EXCEPTION|AndroidRuntime.*(Error|Exception)/.test(l)); ok('no crash', !crash.length, crash.slice(0, 10).join('\n'));
+// Android's own screen reader (uiautomator, used by seen()) can crash by itself. Leave out that process only.
+const lines = log.split('\n'), pidOf = l => l.trim().split(/\s+/)[2], tool = new Set(lines.filter(l => /FATAL EXCEPTION: UiAutomation\s*$/.test(l)).map(pidOf));
+const crash = lines.filter(l => (/FATAL EXCEPTION|AndroidRuntime.*(Error|Exception)/.test(l) && !tool.has(pidOf(l))) || (l.includes(PKG) && /ANR in |>>> .* <<</.test(l))); ok('no crash', !crash.length, crash.slice(0, 10).join('\n'));
 process.exit(bad ? 1 : 0);
