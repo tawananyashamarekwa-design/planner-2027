@@ -12,7 +12,7 @@ A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor
 - `native/`: Android code for the home screen widget and the `Planner` plugin that feeds it. `prepare-android.mjs` copies it in.
 - `tests/phone_test.mjs` and `scripts/start-phone.sh`: GitHub runs the built APK on a virtual phone. A release only happens if this passes.
 - `tests/harness.py`: a local copy of the app and a fake Supabase, shared by the tests, which run the app as two devices.
-- `tests/sync_test.py`: sync, merging, plan editing and the main page. `tests/focus_test.py`: must-dos, Just one thing and drifts. `tests/habit_test.py`: cues, never miss twice and identity lines. `tests/time_test.py`: times for tasks, reminders, widget data, fair score, look back and daily copies. `tests/screen_test.py`: screen time. `tests/art_test.py`: payout card, artwork and goal pictures. `tests/drums_test.py`: drums goal and the Delete button.
+- `tests/sync_test.py`: sync, merging, plan editing and the main page. `tests/focus_test.py`: must-dos, Just one thing and drifts. `tests/habit_test.py`: cues, never miss twice and identity lines. `tests/time_test.py`: times for tasks, reminders, widget data, fair score, look back and daily copies. `tests/screen_test.py`: screen time. `tests/art_test.py`: payout card, artwork and goal pictures. `tests/lock_test.py`: second login step and PC lock. `tests/drums_test.py`: drums goal and the Delete button.
 - `README.md`: the owner's setup steps.
 
 ## Data
@@ -23,6 +23,9 @@ A day also holds `must` (up to three action ids picked as must-dos), `drift` (`i
 ## Security
 - Page rules: only scripts from files in `docs/`, only the Supabase address in `config.js`. Never add inline `<script>` or `onclick=`. If the address changes, change it in the rules too; the build and tests check that they match.
 - `native/java/AppLock.java`: asks for the phone's own fingerprint, face or PIN at start and after a minute away. On by default, only if the phone has a screen lock. `MainActivity` covers the page until then.
+- Second login step (TOTP, off until the owner sets it up in Account): `enter`/`askCode` in `app.js` ask once per device, and the restrictive "second step" policy in `setup.sql` enforces it. Without the code the server shows no rows, so `checkCode` in `store.js` stops syncing instead of treating them as deleted. Lost phone: remove the factor in Supabase.
+- PC lock: asks for the password after 30 minutes away (per device, `pclock`). It hides the planner from people at the PC; the data in the browser is not encrypted.
+- Workflow actions are pinned to exact commits. Update one only after reading its release notes, and keep the version comment.
 - Signing: secrets `KEYSTORE_B64` and `KEY_PASS`, kept by the owner outside the repo. Never change the key itself, or updates will not install.
 
 ## Rules
@@ -67,8 +70,8 @@ A day also holds `must` (up to three action ids picked as must-dos), `drift` (`i
 4. Android changes: push to the `test` branch first. It builds and runs the phone test without releasing or touching the PC page.
 5. For a change that does not affect the app, such as this file, put `[skip ci]` in the commit message so no APK is built.
 
-Later: the workflow's `actions/*@v4` steps give deprecation warnings and need newer versions at some point.
+Later: the workflow's `actions/*` v4 steps give deprecation warnings and need newer versions at some point.
 
 ## Test
 `pip install playwright && playwright install chromium`, then
-`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art` and `drums`. They can run at the same time.
+`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art`, `drums` and `lock`. They can run at the same time.

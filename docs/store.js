@@ -33,7 +33,8 @@ function merge(base, mine, theirs) {
   return copy(mine);
 }
 
-function createStore(sb, uid, onStatus) {
+function createStore(sb, uid, tell) {
+  const onStatus = (k, x) => { if (!closed) tell(k, x) };
   const K = 'planner:' + uid + ':', read = k => { try { return JSON.parse(localStorage.getItem(K + k)) || {} } catch { return {} } };
   const server = read('server'), pend = read('pend'); // server: path -> {d,v}; pend: path -> {d,b,v}
   const subs = {}; let timer, pushing = false, closed = false, channel, poll, delay = 2000;
@@ -51,7 +52,9 @@ function createStore(sb, uid, onStatus) {
     const size = 1000; let before = canon(server);
     for (let from = 0; ; from += size) {
       const { data, error } = await sb.from('docs').select('path,data,version').not('path', 'like', 'plan/pic-%').order('path').range(from, from + size - 1);
-      fail(error); if (closed) return; data.forEach(take);
+      fail(error); if (closed) return;
+      if (!from && !data.length && Object.keys(server).length) await checkCode(); // Everything gone at once: more likely a missing code than an empty account.
+      data.forEach(take);
       if (data.length < size) break;
     }
     if (canon(server) != before) { rebase(); keep(); emit() }
@@ -59,6 +62,10 @@ function createStore(sb, uid, onStatus) {
   // Bring waiting edits up to date with what the server now has.
   function rebase() { for (const p in pend) { const s = server[p], w = pend[p]; if (s && s.v != w.v) { w.d = merge(w.b, w.d, s.d); w.b = copy(s.d); w.v = s.v } } }
 
+  async function checkCode() {
+    const { data, error } = await sb.auth.getUser(); fail(error);
+    if (data.user.factors?.some(f => f.status == 'verified') && (await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel != 'aal2') { onStatus('code', data.user); throw { code: 'aal' } }
+  }
   async function pushOne(p) {
     const w = pend[p], sent = copy(w.d), row = { path: p, data: sent, version: w.v + 1 };
     let ok;
@@ -66,7 +73,10 @@ function createStore(sb, uid, onStatus) {
     else { const { error } = await sb.from('docs').insert({ ...row, user_id: uid }); if (error && error.code != '23505') throw error; ok = !error }
     if (!ok) { // Another device saved first: fetch, merge, and go round again.
       const { data, error } = await sb.from('docs').select('path,data,version').eq('path', p).maybeSingle(); fail(error);
-      if (data) { take(data) } else { delete server[p]; w.v = 0; w.b = undefined }
+      if (data) { take(data) } else {
+        // An account with a second login step shows no rows until the code is given. That is not a deleted row.
+        await checkCode();
+        delete server[p]; w.v = 0; w.b = undefined }
       rebase(); keep(); emit(); return;
     }
     server[p] = { d: sent, v: row.version };
@@ -76,7 +86,7 @@ function createStore(sb, uid, onStatus) {
   async function push() {
     if (pushing || closed) return; pushing = true;
     try { let n = 0; while (Object.keys(pend).length && !closed && n++ < 200) await pushOne(Object.keys(pend)[0]); delay = 2000; onStatus('') }
-    catch (e) { onStatus(e?.status == 401 || e?.code == 'PGRST301' || e?.code == '42501' ? 'auth' : 'offline'); again(delay = Math.min(delay * 2, 60000)) }
+    catch (e) { if (e?.code == '42501') await checkCode().catch(() => {}); onStatus(e?.status == 401 || e?.code == 'PGRST301' || e?.code == '42501' ? 'auth' : 'offline'); if (!closed) again(delay = Math.min(delay * 2, 60000)) }
     pushing = false;
   }
   const again = ms => { clearTimeout(timer); timer = setTimeout(push, ms) };
@@ -96,6 +106,7 @@ function createStore(sb, uid, onStatus) {
       if (had) emit(); // Show this device's copy at once, then refresh it.
       if (!online) onStatus('offline');
       await Promise.race([pull(), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 8000))]).catch(() => { online = false });
+      if (closed) return false;
       emit(); onStatus(online ? '' : 'offline'); if (online) push();
       addEventListener('visibilitychange', wake); addEventListener('online', sync); addEventListener('offline', lost);
       poll = setInterval(() => { if (!document.hidden) sync() }, 60000);

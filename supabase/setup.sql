@@ -18,6 +18,19 @@ create policy "own rows" on public.docs for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
+-- Second login step: once an account has an authenticator app, a password alone opens nothing.
+create or replace function public.second_step_ok() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+    or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
+$$;
+revoke all on function public.second_step_ok() from public, anon;
+grant execute on function public.second_step_ok() to authenticated;
+drop policy if exists "second step" on public.docs;
+create policy "second step" on public.docs as restrictive for all to authenticated
+  using ((select public.second_step_ok()))
+  with check ((select public.second_step_ok()));
+
 create or replace function public.touch_docs() returns trigger
 language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end $$;
