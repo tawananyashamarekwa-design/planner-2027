@@ -1,13 +1,16 @@
 package com.demel.planner2027;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 // Lets the app hand the task list to the widget, and collect ticks made on it.
@@ -64,6 +67,35 @@ public class PlannerPlugin extends Plugin {
     public void setLimits(PluginCall call) {
         LimitCheck.set(getContext(), call.getString("json", "[]"));
         call.resolve();
+    }
+
+    @PluginMethod
+    public void lockState(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("on", AppLock.on(getContext()));
+        out.put("can", AppLock.possible(getContext()));
+        call.resolve(out);
+    }
+
+    // Turning the lock on or off takes the same check as opening the app.
+    @PluginMethod
+    public void setLock(PluginCall call) {
+        Intent q = AppLock.question(getContext());
+        if (q == null) call.reject("No screen lock on this phone");
+        else startActivityForResult(call, q, "lockDone");
+    }
+
+    @ActivityCallback
+    private void lockDone(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK) {
+            call.reject("Not confirmed");
+            return;
+        }
+        AppLock.unlock();
+        AppLock.set(getContext(), Boolean.TRUE.equals(call.getBoolean("on", true)));
+        getActivity().runOnUiThread(() -> ((MainActivity) getActivity()).guard());
+        lockState(call);
     }
 
     @PluginMethod

@@ -1,6 +1,6 @@
 # Screen time: connecting, what is saved and synced, limit, comparison. Run: python tests/screen_test.py PLAN [SCREENSHOT_FOLDER]
 from harness import *
-PHONE='''window.N={ok:false,lim:null,opened:0,use:{days:{},names:{'x.vid':'Clips <b>','x.chat':'Chat','x.map':'Maps'},first:0}};window.Capacitor={Plugins:{App:{addListener(){}},Planner:{setWidget:async()=>{},takeTicks:async()=>({json:'[]'}),setLimits:async o=>{N.lim=JSON.parse(o.json)},
+PHONE='''window.N={ok:false,lim:null,opened:0,use:{days:{},names:{'x.vid':'Clips <b>','x.chat':'Chat','x.map':'Maps'},first:0}};window.Capacitor={Plugins:{App:{addListener(){}},Planner:{setWidget:async()=>{},takeTicks:async()=>({json:'[]'}),setLimits:async o=>{N.lim=JSON.parse(o.json)},lockState:async()=>({on:N.lock!==false,can:!N.nopin}),setLock:async o=>{if(N.refuse)throw 0;N.lock=o.on;return{on:o.on,can:true}},
  usageAllowed:async()=>({ok:N.ok}),openUsage:async()=>{N.opened++},getUsage:async()=>{if(!N.ok)throw Error('off');return{json:JSON.stringify(N.use)}}}}};'''
 with sync_playwright() as p:
   b=p.chromium.launch();A,ao=dev(b,1100,'light');B,bo=dev(b,375,'dark');B.add_init_script(PHONE);D0='days/2027-01-12'
@@ -26,6 +26,10 @@ with sync_playwright() as p:
   sync(A);go(A,'progress');settle(A);A.click('[data-a="det|scw"]');s=A.inner_text('#m');ok('PC shows the phone data','Clips <b>' in s and 'Maps' not in s and '2 h' in s);ok('comparison','Lighter days and heavier days' in s and '100%' in s and 'not a cause' in s);shot(A,'pc-screen')
   # stop, and sign out
   go(B,'progress');settle(B);B.click('[data-a=scoff]');settle(B);ok('stopping also stops the limit watch',B.evaluate('N.lim')==[]);v=json.dumps(scr());B.evaluate("N.use.days['2027-01-12']['x.vid']=9000");back();ok('stopped reading',json.dumps(scr())==v)
+  # app lock: the phone does the check, the page only asks for it
+  B.click('#ac');B.click('[data-a=lock]');B.wait_for_timeout(200);ok('lock is on by default','App lock is on' in B.inner_text('#dlg'));B.evaluate('N.refuse=1');B.click('[data-a^=setlock]');B.wait_for_timeout(200);ok('not confirmed changes nothing',B.evaluate('N.lock')is None and 'App lock is on' in B.inner_text('#dlg'))
+  B.evaluate('N.refuse=0');B.click('[data-a^=setlock]');B.wait_for_timeout(200);ok('lock can be turned off',B.evaluate('N.lock')is False);B.evaluate('N.nopin=1');B.click('#ac');B.click('[data-a=lock]');B.wait_for_timeout(200);ok('needs a phone PIN first','First set a PIN' in B.inner_text('#toast'));B.click('#dlg [data-a=x]')
+  A.click('#ac');ok('no lock button on the PC page',A.locator('[data-a=lock]').count()==0);A.click('#dlg [data-a=x]')
   B.evaluate("localStorage.setItem('usage','1')");B.click('#ac');B.click('[data-a=out]');settle(B);ok('sign out disconnects',B.evaluate("localStorage.getItem('usage')") is None)
   print('errors',errs);b.close()
 sys.exit(1 if BAD or errs else 0)

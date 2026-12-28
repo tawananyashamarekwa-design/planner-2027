@@ -12,8 +12,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      KEY_PASS: planner-2027
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,23 +26,26 @@ jobs:
           node -e '
           global.window = {}; require("./docs/config.js"); const c = window.PLANNER_CONFIG;
           if (!/^https:\/\/.+/.test(c.url) || !c.key) { console.error("::error::Add your Supabase URL and publishable key to docs/config.js first."); process.exit(1) }
-          if (/^sb_secret_/.test(c.key)) { console.error("::error::That is the SECRET key. Use the publishable key, and reset the secret one in Supabase."); process.exit(1) }'
+          if (/^sb_secret_/.test(c.key)) { console.error("::error::That is the SECRET key. Use the publishable key, and reset the secret one in Supabase."); process.exit(1) }
+          if (!require("fs").readFileSync("docs/index.html", "utf8").includes(new URL(c.url).origin + " wss://" + new URL(c.url).host + ";")) { console.error("::error::Put the Supabase address from docs/config.js in the Content-Security-Policy line of docs/index.html."); process.exit(1) }'
       - run: npm ci
       - run: npx cap add android
       - run: node scripts/prepare-android.mjs
-      - name: Signing key
+      - name: Signing key and build
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_PASS" ]; then
             echo "$KEYSTORE_B64" | base64 -di > android/app/planner.keystore
+          elif [ -n "$KEYSTORE_B64$KEY_PASS" ]; then
+            echo "::error::Add both secrets: KEYSTORE_B64 and KEY_PASS."; exit 1
           else
-            echo "::warning::No KEYSTORE_B64 secret, so this APK uses a one-time key. You will have to uninstall it before installing the next one."
+            echo "::warning::No signing secrets, so this APK uses a one-time key. You will have to uninstall it before installing the next one."
+            export KEY_PASS="$(openssl rand -hex 24)"; echo "::add-mask::$KEY_PASS"
             keytool -genkeypair -keystore android/app/planner.keystore -alias planner -storepass "$KEY_PASS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Planner"
           fi
-      - name: Build
-        working-directory: android
-        run: bash ./gradlew assembleRelease --no-daemon
+          cd android && bash ./gradlew assembleRelease --no-daemon
       - run: cp android/app/build/outputs/apk/release/app-release.apk planner-2027.apk
       - uses: actions/upload-artifact@v4
         with:

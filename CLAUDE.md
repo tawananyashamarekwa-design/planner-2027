@@ -3,7 +3,7 @@
 A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor) and as a PC page (GitHub Pages). Data lives in Supabase and syncs between phone and PC. The owner likes short, summarised answers.
 
 ## Files
-- `docs/index.html`: the whole UI, plain HTML, CSS and JS. No build step or framework. Five tabs in `V` (Today is `overview`, then `goals`, `planner`, `progress`, `reflect`), plus another day (`today`) and the Just one thing screen (`focus`). `OLD` sends old addresses to the right tab. Also goal drawings in `W`, click actions in `A`.
+- `docs/index.html`: page and styles, with the page rules (Content-Security-Policy). `docs/app.js`: the whole UI, plain JS. No build step or framework. Five tabs in `V` (Today is `overview`, then `goals`, `planner`, `progress`, `reflect`), plus another day (`today`) and the Just one thing screen (`focus`). `OLD` sends old addresses to the right tab. Also goal drawings in `W`, click actions in `A`.
 - `docs/store.js`: saves on the device first, then syncs. Three-way merge, with a `version` number per row to catch clashes.
 - `docs/config.js`: Supabase URL and publishable key.
 - `supabase/setup.sql`: the `docs` table, row-level security and realtime. Safe to run again.
@@ -19,6 +19,11 @@ A personal planner: one web app in `docs/`, shipped as an Android APK (Capacitor
 Rows are `path` + `data` per user: `plan/core`, `plan/goals`, `plan/cycles`, `plan/actions`, `plan/miles`, `plan/income`, `days/YYYY-MM-DD`, `reviews/w-YYYY-MM-DD`, `reviews/c-N`.
 Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Progress, weekly scores and the mountains on the main page (one per cycle, a band per week). Days are 0 = Monday to 6 = Sunday.
 A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. An action can have a usual time `at` and minutes `len`; a day's `at` holds changes for that day only, and an `extra` to-do can have `id`, `at` and `len`. Reminder times are in `plan/core` as `rem`; whether they are on is per device. An action can have a `cue` ("After I ...") and a goal can have `who` ("I am someone who ..."). A `done` value of `'l'` means the small version. The running timer (`timer`) and opened details on Progress (`open`) stay in each device's localStorage and do not sync.
+
+## Security
+- Page rules: only scripts from files in `docs/`, only the Supabase address in `config.js`. Never add inline `<script>` or `onclick=`. If the address changes, change it in the rules too; the build and tests check that they match.
+- `native/java/AppLock.java`: asks for the phone's own fingerprint, face or PIN at start and after a minute away. On by default, only if the phone has a screen lock. `MainActivity` covers the page until then.
+- Signing: secrets `KEYSTORE_B64` and `KEY_PASS`, kept by the owner outside the repo. Never change the key itself, or updates will not install.
 
 ## Rules
 - The repository is public. Never commit `my-2027-plan.json`, `signing-key.txt`, any `*.keystore`, a password, or a Supabase secret or service_role key. Keep personal goals and amounts out of code, commits and this file.

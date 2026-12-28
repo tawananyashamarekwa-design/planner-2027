@@ -55,6 +55,18 @@ if (page) {
     ok('it has Done and Snooze', shown.includes('"Done"') && shown.includes('"In 10 min"'), shown.split('\n').filter(l => /action/i.test(l)).slice(0, 8).join('\n'));
   } catch (e) { ok('no error during the test', false, e.message) }
   ws.close();
+  // App lock: with a phone PIN set, a fresh start shows nothing until the PIN is typed.
+  sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500); sh('locksettings set-pin 1234'); await wait(1000);
+  const seen = () => { for (let i = 0; i < 5; i++) { sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); const x = sh('cat /sdcard/u.xml'); if (x.includes('<node')) return x } return '' }, top = () => sh('dumpsys activity activities | grep -iE "ResumedActivity"'), front = async re => { for (let i = 0; i < 20; i++) { if (re.test(top())) return true; await wait(1000) } return false }, planner = /planner2027\/\.MainActivity/, pin = async () => { await wait(2500); sh('input text 1234'); await wait(500); sh('input keyevent KEYCODE_ENTER') };
+  sh(`am force-stop ${PKG}`); sh(`am start -n ${PKG}/.MainActivity`); await wait(4000);
+  ok('asks for the phone PIN at start', await front(/ConfirmDevice|ConfirmLock|Credential|Biometric/i) || /BiometricPrompt|AuthBiometric|auth_container/i.test(sh('dumpsys window windows') + seen()), top());
+  sh('input keyevent KEYCODE_BACK'); await wait(2500); if (!planner.test(top())) { sh('input keyevent KEYCODE_BACK'); await wait(2000) }
+  let u = seen(); ok('stays locked without the PIN', planner.test(top()) && /Your planner is locked/.test(u) && !/Password/i.test(u), top() + u.slice(0, 1500));
+  const b = u.match(/text="Unlock"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`);
+  await pin(); await wait(3000); u = seen(); ok('opens with the PIN', !!b && planner.test(top()) && !!u && !/Your planner is locked/.test(u), top() + u.slice(0, 1500));
+  sh('input keyevent KEYCODE_HOME'); await wait(3000); sh(`am start -n ${PKG}/.MainActivity`); await wait(3000); u = seen(); ok('a quick return does not ask again', planner.test(top()) && !!u && !/Your planner is locked/.test(u), top());
+  sh('input keyevent KEYCODE_HOME'); await wait(64000); sh(`am start -n ${PKG}/.MainActivity`); await wait(4000); ok('asks again after a minute away', !planner.test(top()) || /BiometricPrompt|AuthBiometric/i.test(sh('dumpsys window windows')), top());
+  sh('input keyevent KEYCODE_BACK'); sh('locksettings clear --old 1234');
 }
 const log = adb('logcat', '-d'); writeFileSync('phone-log.txt', log);
 const crash = log.split('\n').filter(l => /FATAL EXCEPTION|AndroidRuntime.*(Error|Exception)/.test(l)); ok('no crash', !crash.length, crash.slice(0, 10).join('\n'));

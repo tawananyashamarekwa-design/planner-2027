@@ -42,5 +42,8 @@ with sync_playwright() as p:
       for s in('overview','goals'):go(g,s);g.wait_for_timeout(400);g.screenshot(path=f'{sys.argv[2]}/{w}-{s}.png',full_page=True)
   for t in 'overview goals planner habits progress reflect'.split():
     go(B,t);w=B.evaluate("document.documentElement.scrollWidth");w>375 and print('OVERFLOW',t,w)
+  # page rules: no foreign script, no other server
+  n=len(errs);A.evaluate("()=>{const s=document.createElement('script');s.textContent='window.bad1=1';document.body.append(s);const i=document.createElement('div');i.innerHTML='<img src=x onerror=\"window.bad2=1\">';document.body.append(i)}");A.wait_for_timeout(400)
+  ok('injected scripts are refused',A.evaluate('!window.bad1&&!window.bad2'));ok('other servers are refused',A.evaluate("fetch('https://example.com/').then(()=>false,()=>true)"));ok('the page says so',len(errs)>n);del errs[n:]
   print('errors',errs);b.close()
 sys.exit(1 if BAD or errs else 0)

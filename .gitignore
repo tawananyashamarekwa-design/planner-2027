@@ -2,4 +2,4 @@ node_modules/
 android/
 *.keystore
 my-2027-plan.json
-signing-key.txt
+signing-*.txt
