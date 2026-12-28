@@ -61,7 +61,7 @@ if (page) {
   sh(`am force-stop ${PKG}`); sh(`am start -n ${PKG}/.MainActivity`); await wait(4000);
   ok('asks for the phone PIN at start', await front(/ConfirmDevice|ConfirmLock|Credential|Biometric/i) || /BiometricPrompt|AuthBiometric|auth_container/i.test(sh('dumpsys window windows') + seen()), top());
   sh('input keyevent KEYCODE_BACK'); await wait(2500); if (!planner.test(top())) { sh('input keyevent KEYCODE_BACK'); await wait(2000) }
-  let u = seen(); ok('stays locked without the PIN', planner.test(top()) && /Your planner is locked/.test(u) && !/Password/i.test(u), top() + u.slice(0, 1500));
+  let u = seen(); ok('stays locked without the PIN', planner.test(top()) && /Your planner is locked/.test(u) && !/text="(Sign in|Email|2027 Planner)"/.test(u), top() + u.slice(0, 1500));
   const b = u.match(/text="Unlock"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`);
   await pin(); await wait(3000); u = seen(); ok('opens with the PIN', !!b && planner.test(top()) && !!u && !/Your planner is locked/.test(u), top() + u.slice(0, 1500));
   sh('input keyevent KEYCODE_HOME'); await wait(3000); sh(`am start -n ${PKG}/.MainActivity`); await wait(3000); u = seen(); ok('a quick return does not ask again', planner.test(top()) && !!u && !/Your planner is locked/.test(u), top());
