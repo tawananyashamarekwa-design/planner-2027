@@ -31,7 +31,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStart() {
         super.onStart();
-        AppLock.back();
+        AppLock.back("start");
         declined = false;
         guard();
     }
@@ -39,6 +39,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        // Android can bring the app back without onStart, so the time away is checked here too.
+        if (AppLock.back("resume")) declined = false;
         guard();
         if (AppLock.locked(this) && !asking && !declined) ask();
     }

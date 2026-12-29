@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.util.Log;
 
 // Asks for the phone's own fingerprint, face or PIN when the app opens, or comes back after a minute away.
 // On by default. It needs a screen lock on the phone, and removing that already takes the PIN.
@@ -42,10 +43,18 @@ final class AppLock {
 
     static void leave() {
         left = SystemClock.elapsedRealtime();
+        Log.i("PlannerLock", "left");
     }
 
-    static void back() {
-        if (left > 0 && SystemClock.elapsedRealtime() - left > AWAY) open = false;
+    // True when the time away was long enough to lock.
+    static boolean back(String from) {
+        if (left == 0) return false;
+        long away = SystemClock.elapsedRealtime() - left;
+        left = 0;
+        Log.i("PlannerLock", from + " after " + away / 1000 + " s");
+        if (away <= AWAY) return false;
+        open = false;
+        return true;
     }
 
     // The phone's own check. Null when the phone has no screen lock.

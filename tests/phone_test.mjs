@@ -65,9 +65,15 @@ if (page) {
   const b = u.match(/text="Unlock"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`);
   await pin(); await wait(3000); u = seen(); ok('opens with the PIN', !!b && planner.test(top()) && !!u && !/Your planner is locked/.test(u), top() + u.slice(0, 1500));
   sh('input keyevent KEYCODE_HOME'); await wait(3000); sh(`am start -n ${PKG}/.MainActivity`); await wait(3000); u = seen(); ok('a quick return does not ask again', planner.test(top()) && !!u && !/Your planner is locked/.test(u), top());
-  sh('input keyevent KEYCODE_HOME'); await wait(64000); sh(`am start -n ${PKG}/.MainActivity`); 
-  let again = false, t2 = Date.now(); while (!again && Date.now() - t2 < 15000) { await wait(1000); again = /BiometricPrompt|AuthBiometric|ConfirmDevice|ConfirmLock/i.test(top() + sh('dumpsys window windows')) }
-  ok('asks again after a minute away', again, top()); console.log('asked after', Math.round((Date.now() - t2) / 1000), 's'); 
+  // Three times, as Android does not always bring an app back the same way.
+  let again = true, slow = 0;
+  for (let n = 1; n <= 3; n++) {
+    sh('input keyevent KEYCODE_HOME'); await wait(64000); sh(`am start -n ${PKG}/.MainActivity`);
+    let asked = false; const t2 = Date.now(); while (!asked && Date.now() - t2 < 15000) { await wait(1000); asked = /BiometricPrompt|AuthBiometric|ConfirmDevice|ConfirmLock/i.test(top() + sh('dumpsys window windows')) }
+    slow = Math.max(slow, Math.round((Date.now() - t2) / 1000)); if (!asked) { again = false; console.log('round', n, 'did not ask'); break }
+    if (n < 3) { await pin(); await wait(3000); u = seen(); if (/Your planner is locked/.test(u)) { again = false; console.log('round', n, 'did not open with the PIN'); break } }
+  }
+  console.log(sh('logcat -d -s PlannerLock:I')); ok('asks again after a minute away, three times', again, top()); console.log('asked after', slow, 's');
   // Close the PIN question first: while it is up, only the question can be read from the screen.
   for (let i = 0; i < 6; i++) { sh('input keyevent KEYCODE_BACK'); await wait(2000); u = seen(); if (u.includes(`package="${PKG}"`)) break }
   ok('and shows nothing until then', planner.test(top()) && /Your planner is locked/.test(u) && !/text="(Sign in|Email|2027 Planner)"/.test(u), top() + u.slice(0, 1500));
