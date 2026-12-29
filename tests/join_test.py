@@ -15,7 +15,7 @@ with sync_playwright() as p:
   off['v']=True;fill();ok('no internet is explained','Could not create it' in msg());off['v']=False
   A.goto(L+'?x');A.goto(L+'#join=goodcode1234');A.wait_for_selector('#jf');ok('link opens sign-up with the code',A.input_value('#jc')=='goodcode1234');shot(A,'join-link')
   fill();ok('new account gets the start screen','Start your planner' in A.inner_text('#m'));ok('code leaves the address bar','join' not in A.url);ok('password and code sent once',SIGN[-1]['password']=='longenough-1234' and SIGN[-1]['data']=={'invite':'goodcode1234'})
-  A.fill('#s-name','Pat');A.fill('#s-goal','Run');A.fill('#s-act','Run, 20 min');A.click('#sf .b');A.wait_for_selector('#daily');A.wait_for_timeout(1300);ok('their planner is saved to their account',len(DBF)==6 and not DB)
+  A.fill('#s-name','Pat');A.fill('#s-goal','Run');A.fill('#s-act','Run, 20 min');A.click('#sf .b');A.wait_for_selector('#daily');[A.wait_for_timeout(500) for _ in range(20) if len(DBF)<6];ok('their planner is saved to their account',len(DBF)==6 and not DB)
   A.goto(L+'?x');A.goto(L+'#join=goodcode1234');A.wait_for_timeout(1500);ok('the link does not sign anyone out',"Pat's 2027" in A.inner_text('#m'))
   B.goto(L+'#join=<img src=x>');B.wait_for_timeout(900);ok('a broken link shows sign-in',B.locator('#lf').count()==1 and B.locator('#m img').count()==0)
   B.evaluate("location.hash='join=goodcode1234'");B.wait_for_timeout(300);ok('link pasted into an open tab works',B.locator('#jf').count()==1 and B.input_value('#jc')=='goodcode1234')

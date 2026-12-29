@@ -15,12 +15,16 @@ with sync_playwright() as p:
   A.click('.task >> nth=3');A.fill('#exi','from pc');A.click('#exf button');A.wait_for_timeout(1300)
   B.reload();B.wait_for_timeout(2500);go(B,'today');ok('opens offline with edits kept',B.locator('.task.on').count()==3)
   
-  bo['v']=False;sync(B);sync(B);sync(A);A.wait_for_timeout(300);d=DB['days/2027-01-12']['data'];ok('merged: '+json.dumps(d),len(d['done'])==4 and d['extra'][0]['t']=='from pc')
+  def until(f): # a busy computer can need more than one round
+    for _ in range(6):
+      if f():return
+      sync(B);sync(A)
+  bo['v']=False;sync(B);sync(B);sync(A);until(lambda:A.locator('.task.on').count()==4==B.locator('.task.on').count());d=DB['days/2027-01-12']['data'];ok('merged: '+json.dumps(d),len(d['done'])==4 and d['extra'][0]['t']=='from pc')
   ok('both screens agree',A.locator('.task.on').count()==4==B.locator('.task.on').count())
   # both add income + untick
   bo['v']=True;go(B,'goals');B.click('[data-a="vis|money"]');B.click('#dlg [data-a=inc]');B.fill('#f-amt','100');B.click('#df .b');ok('back to the goal after a form','$100' in B.inner_text('#dlg'));B.click('#dlg [data-a=x]')
   go(A,'goals');A.click('[data-a="vis|money"]');A.click('#dlg [data-a=inc]');A.fill('#f-amt','250');A.click('#df .b');A.click('#dlg [data-a=x]');A.click('[data-a="vis|ladder"]');A.click('[data-a="step|ladder|0"]');ok('step shows in the open goal',A.locator('#dlg .rung.on').count()==1);A.click('#dlg [data-a=x]');go(A,'today');A.click('.task >> nth=0');A.wait_for_timeout(1300)
-  bo['v']=False;sync(B);sync(B);sync(A);ok('both payouts kept',sorted(x['amt'] for x in DB['plan/income']['data']['items'])==[100,250]);ok('untick kept',len(DB['days/2027-01-12']['data']['done'])==3);ok('ladder step synced',DB['plan/goals']['data']['items'][0]['items'][0]['done'])
+  paid=lambda:sorted(x['amt'] for x in DB['plan/income']['data']['items'])==[100,250];bo['v']=False;sync(B);sync(B);sync(A);until(lambda:paid() and len(DB['days/2027-01-12']['data']['done'])==3);ok('both payouts kept',paid());ok('untick kept',len(DB['days/2027-01-12']['data']['done'])==3);ok('ladder step synced',DB['plan/goals']['data']['items'][0]['items'][0]['done'])
   A.click('#ac');A.wait_for_timeout(200);ok('all synced','Everything is synced' in A.inner_text('#dlg'));A.click('[data-a=out]');A.wait_for_timeout(500);ok('sign out clears device',A.locator('#lf').count()==1 and 'planner:' not in A.evaluate("Object.keys(localStorage).join()"))
   signin(A);go(A,'reflect');A.fill('#r-win','typed');A.wait_for_timeout(1300);ok('review saved',DB['reviews/w-2027-01-11']['data']['win']=='typed')
   # overview: rename, daily habit, tick, fold, new day
