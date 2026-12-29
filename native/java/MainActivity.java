@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +20,9 @@ public class MainActivity extends BridgeActivity {
     private View cover;
     private boolean asking = false;
     private boolean declined = false;
+    private boolean front = false;
+    private long askedAt = 0;
+    private int retries = 0;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -39,6 +44,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        front = true;
         // Android can bring the app back without onStart, so the time away is checked here too.
         if (AppLock.back("resume")) declined = false;
         guard();
@@ -49,6 +55,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
+        front = false;
         AppLock.leave();
     }
 
@@ -59,8 +66,20 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         asking = false;
-        if (result == RESULT_OK) AppLock.unlock();
-        else declined = true;
+        long shown = SystemClock.elapsedRealtime() - askedAt;
+        Log.i("PlannerLock", (result == RESULT_OK ? "opened" : "not opened") + " after " + shown + " ms");
+        if (result == RESULT_OK) {
+            AppLock.unlock();
+            retries = 0;
+        } else {
+            declined = true;
+            // Android sometimes closes the question by itself at once. No person is that fast, so ask again, twice at most.
+            if (shown >= 1200) retries = 0;
+            else if (retries < 2) {
+                retries++;
+                cover.postDelayed(() -> { if (front && !asking && AppLock.locked(this)) ask(); }, 700);
+            }
+        }
         guard();
     }
 
@@ -82,6 +101,8 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         asking = true;
+        askedAt = SystemClock.elapsedRealtime();
+        Log.i("PlannerLock", "asking");
         startActivityForResult(q, ASK);
     }
 
