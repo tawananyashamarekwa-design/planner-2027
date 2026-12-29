@@ -19,7 +19,8 @@ class H(http.server.BaseHTTPRequestHandler):
     u=urlparse(self.path);a=parse_qs(u.query);n=int(self.headers.get('content-length') or 0);d=json.loads(self.rfile.read(n) or '{}') if n else {}
     try:em=json.loads(base64.urlsafe_b64decode(self.headers['authorization'].split('.')[1]+'=='))['email']
     except Exception:em=None
-    if u.path=='/auth/v1/token':return self.out(session((d.get('email') or d.get('refresh_token') or 'friend').lower()))
+    if u.path=='/auth/v1/signup' and (d.get('data') or {}).get('invite')!='practice':return self.out({'code':500,'msg':'Database error saving new user'},500)
+    if u.path in('/auth/v1/token','/auth/v1/signup'):return self.out(session((d.get('email') or d.get('refresh_token') or 'friend').lower()))
     if u.path=='/auth/v1/user':return self.out(user(em)) if em else self.out({'msg':'signed out'},401)
     if u.path=='/auth/v1/logout':return self.out(code=204)
     if u.path.startswith('/auth/'):return self.out({'code':'off','msg':'This part is not in the practice copy.'},400)
@@ -43,4 +44,4 @@ class H(http.server.BaseHTTPRequestHandler):
     if f.name=='index.html':b=b.replace(f'https://{HOST} wss://{HOST}'.encode(),f'{ME} ws://localhost:{PORT}'.encode())
     self.out(b,ct=mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
   do_GET=do_POST=do_PATCH=do_DELETE=do_PUT=do_HEAD=go
-if __name__=='__main__':print('Practice copy: '+ME,flush=True);http.server.ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()
+if __name__=='__main__':print('Practice copy: '+ME+'  Sign-up link: '+ME+'/#join=practice',flush=True);http.server.ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()

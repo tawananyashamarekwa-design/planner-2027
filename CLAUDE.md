@@ -25,6 +25,7 @@ A day also holds `must` (up to three action ids picked as must-dos), `drift` (`i
 - The money log, payout card and cycle amounts only show for a plan with the `money` goal (`mny`).
 - `python tests/try_friend.py` opens a practice copy at http://localhost:8127 with a fake server: any email and password work, and everything is forgotten when it stops.
 - `tests/friend_test.py`: a friend's start, and two accounts on one device. `tests/rls_test.mjs`: runs `setup.sql` in a real Postgres (`npm i --no-save @electric-sql/pglite`) and checks that people cannot reach each other's rows.
+- Sign-up: `join` in `app.js`, opened by a link ending `#join=CODE`. `supabase/invites.sql` makes the code and a trigger on `auth.users` that refuses any new account without it, including ones added by hand in the dashboard. Never commit a code. Needs "Allow new users to sign up" on and "Confirm email" off (Supabase only emails project members), so a forgotten password cannot be reset by email. `tests/join_test.py` tests the page.
 - The project owner can read every row in the Supabase dashboard. Tell people that before inviting them.
 
 ## Security

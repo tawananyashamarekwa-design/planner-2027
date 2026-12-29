@@ -11,7 +11,7 @@ sv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server
 DB={};U={'id':'00000000-0000-0000-0000-000000000001','email':'me@x.co','aud':'authenticated','role':'authenticated','app_metadata':{},'user_metadata':{},'created_at':'2026-01-01'}
 b64=lambda o:base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
 # A second person: emails at friend.co get their own rows, as the database rule does.
-F={**U,'id':'00000000-0000-0000-0000-000000000002','email':'pat@friend.co'};DBF={};PW=[]
+F={**U,'id':'00000000-0000-0000-0000-000000000002','email':'pat@friend.co'};DBF={};PW=[];SIGN=[];CLOSED=[]
 MFA=[] # second login step: the fake account's authenticator apps
 def tok(l='aal1',u=U):return '.'.join([b64({'alg':'HS256','typ':'JWT'}),b64({'sub':u['id'],'aal':l,'exp':int(time.time())+3600}),'c2ln'])
 def session(l,u=U):return dict(access_token=tok(l,u),refresh_token=l if u is U else 'friend',token_type='bearer',expires_in=3600,expires_at=int(time.time())+3600,user={**u,'factors':[dict(f) for f in MFA] if u is U else []})
@@ -32,6 +32,12 @@ def api(off):
       d=json.loads(q.post_data)
       if d.get('password')=='bad':return J({'code':400,'error_code':'invalid_credentials','msg':'Invalid login credentials'},400)
       return J(session('aal1',F) if d.get('email','').endswith('@friend.co') or d.get('refresh_token')=='friend' else session(d.get('refresh_token') or 'aal1'))
+    if u.path.endswith('/signup'): # what invites.sql does
+      d=json.loads(q.post_data);SIGN.append(d)
+      if CLOSED:return J({'code':422,'error_code':'signup_disabled','msg':'Signups not allowed for this instance'},422)
+      if d['email']=='me@x.co':return J({'code':422,'error_code':'user_already_exists','msg':'User already registered'},422)
+      if d.get('data',{}).get('invite')!='goodcode1234':return J({'code':500,'error_code':'unexpected_failure','msg':'Database error saving new user'},500)
+      return J(session('aal1',F))
     if u.path.endswith('/user'):
       if q.method=='PUT':PW.append((me['email'],json.loads(q.post_data)['password']))
       return J(session('',me)['user'])
