@@ -53,5 +53,20 @@ with sync_playwright() as p:
   for s in [f'2027-01-{d}' for d in range(11,18)]:
     r=DB.setdefault('days/'+s,{'path':'days/'+s,'data':{'done':{},'extra':[],'top':['','','']},'version':0});r['data'].setdefault('off',{})[z]=1;r['data']['done'].pop(z,None);r['version']+=1
   sync(A);A.reload();A.wait_for_selector('#week');go(A,'progress');A.click(f'[data-a="hab|{z}"]');ok('a week off does not break a streak','1 week streak' in box())
+  # a tap outside closes any window
+  A.click('#dlg [data-a=x]');isop=lambda g:g.evaluate("document.querySelector('#dlg').open")
+  for g,n in((A,'PC'),(B,'phone')):
+    out=lambda:(g.mouse.click(4,400),g.wait_for_timeout(120))
+    go(g,'goals');shut=[]
+    for s in('.vt[data-a^="vis|"]','[data-a=tops]','[data-a=addg]','[data-a=acct]'):
+      g.locator(s).first.click();was=isop(g);out();shut.append(was and not isop(g))
+    go(g,'overview')
+    for s in('[data-a^="edd|"]','[data-a^="edw|"]','[data-a=opts]','.tm','[data-a=drift]'):
+      g.locator(s).first.click();was=isop(g);out();shut.append(was and not isop(g))
+    ok(n+': a tap outside closes every window',all(shut));
+    g.locator('[data-a^="edd|"]').first.click();r=g.locator('#dlg').bounding_box();g.mouse.click(r['x']+6,r['y']+6);ok(n+': a tap on its edge does not',isop(g))
+    g.mouse.move(r['x']+40,r['y']+40);g.mouse.down();g.mouse.move(4,400);g.mouse.up();ok(n+': dragging out does not',isop(g))
+    g.click('#dlg [data-a^="addd|"]');g.fill('#f-t','Half typed');out();ok(n+': unsaved typing is kept once',isop(g) and g.input_value('#f-t')=='Half typed' and 'Not saved yet' in box(g));shot(g,'unsaved-'+n);out();ok(n+': a second tap closes it',not isop(g))
+    g.locator('[data-a=opts]').first.click();g.keyboard.press('Escape');ok(n+': Escape still works',not isop(g))
   print('errors',errs);b.close()
 sys.exit(1 if BAD or errs else 0)
