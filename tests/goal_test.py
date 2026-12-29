@@ -27,5 +27,10 @@ with sync_playwright() as p:
   sync(B);opn(u,B);B.wait_for_timeout(200);shot(B,'goal-edit-phone');ok('goal editor fits a phone',B.evaluate("document.querySelector('#dlg').scrollWidth<=document.querySelector('#dlg').clientWidth"));ok('Save is in view without scrolling',B.locator('#df .fr .b').bounding_box()['y']<760)
   B.keyboard.press('Escape');A.keyboard.press('Escape');go(A,'overview');go(A,'goals');A.click('[data-a=addg]');A.fill('#f-t','Hike');A.fill('#f-by','2027-10-01');A.fill('#f-target','12');A.fill('#f-unit','times');sv();n=DB['plan/goals']['data']['items'][-1]
   ok('a new goal can have a finish date',(n['t'],n['by'],n['target'],n['unit'],n['cur'])==('Hike','2027-10-01',12,'times',0));opn(n['id']);A.fill('#f-cur','3');sv();ok('count can be edited',gl(n['id'])['cur']==3 and '3 of 12 times' in box())
+  # a new goal is shown straight away
+  for g,n in((A,'PC'),(B,'phone')):
+    g.keyboard.press('Escape');go(g,'overview');go(g,'goals');g.evaluate('scrollTo(0,0)');g.click('[data-a=addg]');g.fill('#f-t','Swimming '+n);g.select_option('#f-area','health');g.click('#df .b');g.wait_for_timeout(1500)
+    c=g.locator('.vt.lit');ok(n+': new goal is lit up and on screen',c.count()==1 and 'Swimming '+n in c.inner_text() and 0<=c.bounding_box()['y']<=800-c.bounding_box()['height']);shot(g,'new-goal-'+n)
+  lift=A.locator('[data-a="vis|work"] .vp').inner_html();ok('swimming has its own drawing',A.locator('.vt.lit .vp').inner_html()!=lift);A.wait_for_timeout(5200);ok('the light goes out',A.locator('.vt.lit').count()==0)
   print('errors',errs);b.close()
 sys.exit(1 if BAD or errs else 0)
