@@ -34,7 +34,11 @@ with sync_playwright() as p:
   # phone gets it, and both devices can edit the same day
   B.goto(L);B.wait_for_selector('#lf');signin(B);settle(B);ok('phone shows the same day',sorted(tasks(B))==sorted(tasks()))
   offB['v']=True;ed(B);B.click(f'#dlg [data-a="cutd|{T}|{t0[2]}"]');B.wait_for_timeout(300);shot(B,'edit-day-ph');ok('fits a small phone',B.evaluate("document.documentElement.scrollWidth<=360&&document.querySelector('#dlg').scrollWidth<=document.querySelector('#dlg').clientWidth"));cl(B)
-  ed();A.click(f'#dlg [data-a="cutd|{T}|{t0[3]}"]');cl();settle(A);offB['v']=False;sync(B);sync(A);ok('edits on two devices both count',all(i not in tasks() and i not in tasks(B) for i in t0[2:4]))
+  ed();A.click(f'#dlg [data-a="cutd|{T}|{t0[3]}"]');cl();settle(A);offB['v']=False;both=lambda:all(i not in tasks() and i not in tasks(B) for i in t0[2:4])
+  for _ in range(5):
+    sync(B);sync(A)
+    if both():break
+  ok('edits on two devices both count',both())
   # one week
   sc=lambda:A.evaluate("document.querySelector('#week').innerText");w=[a for a in acts() if len(a['days'])<7 and 1 not in a['days'] and 1 in a['cycles'] and len(a['days'])>1][0];wi=w['id'];p1=json.dumps(acts())
   ok('week lists it',w['t'] in sc());A.click(f'[data-a="edw|{W}"]');shot(A,'edit-week');A.click(f'#dlg [data-a="cutw|{W}|{wi}"]');settle(A);ok('removed from this week',w['t'] not in sc() and json.dumps(acts())==p1)

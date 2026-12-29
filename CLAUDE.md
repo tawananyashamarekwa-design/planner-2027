@@ -20,6 +20,13 @@ Rows are `path` + `data` per user: `plan/core`, `plan/goals`, `plan/cycles`, `pl
 Actions drive everything: a tick in `days/*.done[actionId]` feeds Today, Progress, weekly scores and the mountains on the main page (one per cycle, a band per week). Days are 0 = Monday to 6 = Sunday.
 A day also holds `must` (up to three action ids picked as must-dos), `drift` (`id`, time `t`, optional reason `why` and minutes `m`), `low`, `extra` and `top`. An action can have a usual time `at` and minutes `len`; a day's `at` holds changes for that day only, and an `extra` to-do can have `id`, `at` and `len`. Reminder times are in `plan/core` as `rem`; whether they are on is per device. A day's `off` leaves out a planned action (the value remembers its tick: `1`, `'d'` or `'l'`) and `on` takes one in, so Edit day and Edit week never change the plan. An action with `only` (a Monday) belongs to that week; its `cycles` stay empty so older app versions ignore it. Use `due`, `acts` and `need` for what is planned, never `a.days` alone. A goal can have a finish date `by`. Edit goal also edits its actions and milestones, and saves only the rows that changed. An action can have a `cue` ("After I ...") and a goal can have `who` ("I am someone who ..."). A `done` value of `'l'` means the small version. The running timer (`timer`) and opened details on Progress (`open`) stay in each device's localStorage and do not sync.
 
+## More than one person
+- One app, one account each. `first` and `starter` in `app.js` make a planner for a new account. Never put anyone's goals in the starter.
+- The money log, payout card and cycle amounts only show for a plan with the `money` goal (`mny`).
+- `python tests/try_friend.py` opens a practice copy at http://localhost:8127 with a fake server: any email and password work, and everything is forgotten when it stops.
+- `tests/friend_test.py`: a friend's start, and two accounts on one device. `tests/rls_test.mjs`: runs `setup.sql` in a real Postgres (`npm i --no-save @electric-sql/pglite`) and checks that people cannot reach each other's rows.
+- The project owner can read every row in the Supabase dashboard. Tell people that before inviting them.
+
 ## Security
 - Page rules: only scripts from files in `docs/`, only the Supabase address in `config.js`. Never add inline `<script>` or `onclick=`. If the address changes, change it in the rules too; the build and tests check that they match.
 - `native/java/AppLock.java`: asks for the phone's own fingerprint, face or PIN at start and after a minute away. On by default, only if the phone has a screen lock. `MainActivity` covers the page until then.
@@ -75,4 +82,4 @@ Later: the workflow's `actions/*` v4 steps give deprecation warnings and need ne
 
 ## Test
 `pip install playwright && playwright install chromium`, then
-`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art`, `drums`, `lock`, `edit` and `goal`. They can run at the same time.
+`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art`, `drums`, `lock`, `edit`, `goal` and `friend`. They can run at the same time.

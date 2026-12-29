@@ -10,24 +10,31 @@ http.server.SimpleHTTPRequestHandler.log_message=lambda *a:0
 sv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(ROOT/'docs')));threading.Thread(target=sv.serve_forever,daemon=True).start()
 DB={};U={'id':'00000000-0000-0000-0000-000000000001','email':'me@x.co','aud':'authenticated','role':'authenticated','app_metadata':{},'user_metadata':{},'created_at':'2026-01-01'}
 b64=lambda o:base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
+# A second person: emails at friend.co get their own rows, as the database rule does.
+F={**U,'id':'00000000-0000-0000-0000-000000000002','email':'pat@friend.co'};DBF={};PW=[]
 MFA=[] # second login step: the fake account's authenticator apps
-def tok(l='aal1'):return '.'.join([b64({'alg':'HS256','typ':'JWT'}),b64({'sub':U['id'],'aal':l,'exp':int(time.time())+3600}),'c2ln'])
-def session(l):return dict(access_token=tok(l),refresh_token=l,token_type='bearer',expires_in=3600,expires_at=int(time.time())+3600,user={**U,'factors':[dict(f) for f in MFA]})
+def tok(l='aal1',u=U):return '.'.join([b64({'alg':'HS256','typ':'JWT'}),b64({'sub':u['id'],'aal':l,'exp':int(time.time())+3600}),'c2ln'])
+def session(l,u=U):return dict(access_token=tok(l,u),refresh_token=l if u is U else 'friend',token_type='bearer',expires_in=3600,expires_at=int(time.time())+3600,user={**u,'factors':[dict(f) for f in MFA] if u is U else []})
+def person(q):
+  try:return F if json.loads(base64.urlsafe_b64decode(q.headers['authorization'].split('.')[1]+'=='))['sub']==F['id'] else U
+  except Exception:return U
 def level(q):
   try:return json.loads(base64.urlsafe_b64decode(q.headers['authorization'].split('.')[1]+'=='))['aal']
   except Exception:return ''
 H={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'*'}
 def api(off):
   def h(r):
-    q=r.request;u=urlparse(q.url);a=parse_qs(u.query)
+    q=r.request;me=person(q);DB=globals()['DB'] if me is U else DBF;u=urlparse(q.url);a=parse_qs(u.query)
     if off['v']:return r.abort('internetdisconnected')
     J=lambda o,s=200:r.fulfill(status=s,headers={**H,'content-type':'application/json'},body=json.dumps(o))
     if q.method=='OPTIONS':return r.fulfill(status=200,headers=H)
     if 'token' in u.path:
       d=json.loads(q.post_data)
       if d.get('password')=='bad':return J({'code':400,'error_code':'invalid_credentials','msg':'Invalid login credentials'},400)
-      return J(session(d.get('refresh_token') or 'aal1'))
-    if u.path.endswith('/user'):return J(session('')['user'])
+      return J(session('aal1',F) if d.get('email','').endswith('@friend.co') or d.get('refresh_token')=='friend' else session(d.get('refresh_token') or 'aal1'))
+    if u.path.endswith('/user'):
+      if q.method=='PUT':PW.append((me['email'],json.loads(q.post_data)['password']))
+      return J(session('',me)['user'])
     if '/factors' in u.path:
       d=json.loads(q.post_data or '{}');w=u.path.split('/factors')[1].strip('/').split('/')
       if q.method=='DELETE':
@@ -45,7 +52,7 @@ def api(off):
     if 'logout' in u.path:return r.fulfill(status=204,headers=H)
     if '/rest/v1/docs' in u.path:
       eq=lambda k:a[k][0][3:] if k in a else None
-      if any(f['status']=='verified' for f in MFA) and level(q)!='aal2': # what the "second step" rule does
+      if me is U and any(f['status']=='verified' for f in MFA) and level(q)!='aal2': # what the "second step" rule does
         LEAK.append(q.method);return J({'code':'42501','message':'row-level security'},403) if q.method=='POST' else J([] if 'vnd.pgrst.object' not in q.headers.get('accept','') else None)
       if q.method=='GET':
         f=a.get('path',[''])[0];m=lambda k:k==f[3:] if f.startswith('eq.') else not k.startswith(f[9:].rstrip('%*')) if f.startswith('not.like.') else k.startswith(f[5:].rstrip('%*')) if f.startswith('like.') else True

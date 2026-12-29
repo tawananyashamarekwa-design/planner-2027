@@ -5,7 +5,7 @@ with sync_playwright() as p:
   A,ao=dev(b,1100,'light');B,bo=dev(b,375,'dark')
   A.goto(L);A.wait_for_selector('#lf');signin(A,'bad');ok('wrong password message','Wrong email' in A.inner_text('#m'))
   B.goto(L);B.wait_for_selector('#lf');
-  signin(A);ok('asks for plan','Load your plan' in A.inner_text('#m'))
+  signin(A);ok('a new account starts or loads a plan','Start your planner' in A.inner_text('#m') and 'plan or backup file' in A.inner_text('#m'))
   A.set_input_files('#pf',str(ROOT/'package.json'));A.wait_for_timeout(200);ok('rejects wrong file','not a planner file' in A.inner_text('#m'))
   A.set_input_files('#pf',PLAN);A.wait_for_timeout(2000);ok('plan uploaded',len(DB)==6 and TITLE in A.inner_text('#m'))
   signin(B);ok('second device has plan',TITLE in B.inner_text('#m'));

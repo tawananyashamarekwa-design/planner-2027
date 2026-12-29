@@ -22,7 +22,7 @@ If Actions shows nothing, `.github` was not uploaded. Use **Add file > Create ne
 ## 3. PC version
 **Settings > Pages > Deploy from a branch**, choose `main` and `/docs`, then save.
 Your address will be `https://YOUR-GITHUB-NAME.github.io/planner-2027/`.
-Open it, sign in, and load `my-2027-plan.json`. You only do this once.
+Open it, sign in, tap "I already have a plan or backup file" and load `my-2027-plan.json`. You only do this once.
 
 ## 4. Phone
 Open the repository on your phone, tap **Releases**, and tap `planner-2027.apk`.
