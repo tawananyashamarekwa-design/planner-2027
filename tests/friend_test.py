@@ -22,7 +22,7 @@ with sync_playwright() as p:
   gid=G('goals')['items'][0]['id'];go(B,'goals');B.click(f'[data-a="vis|{gid}"]');B.click(f'[data-a="edg|{gid}"]');B.on('dialog',lambda d:d.accept());B.click('#dlg [data-a=del]');settle(B);ok('works with no goals','No goals yet' in B.inner_text('#m'))
   go(B,'progress');B.click('[data-a="eda||h"]');B.fill('#f-t','Read');B.click('#df .b');settle(B);ok('can add a habit without a goal',G('actions')['items'][-1]['t']=='Read');go(B,'planner');B.click('[data-a="view|week"]');B.click('[data-a="eda"]');ok('can add an action without a goal',B.locator('#f-t').count()==1);B.keyboard.press('Escape')
   # password
-  def pw(a,c):B.click('#ac');B.click('[data-a=npw]');B.fill('#f-p1',a);B.fill('#f-p2',c);B.click('#df .b');B.wait_for_timeout(500);return B.inner_text('#toast')
+  def pw(a,c):B.click('#ac');B.click('#dlg summary >> text=Password and locks');B.click('[data-a=npw]');B.fill('#f-p1',a);B.fill('#f-p2',c);B.click('#df .b');B.wait_for_timeout(500);return B.inner_text('#toast')
   ok('short password refused','12 characters' in pw('short','short') and not PW);ok('different passwords refused','different' in pw('longenough-1234','longenough-1235') and not PW);ok('password changed','Password changed' in pw('longenough-1234','longenough-1234') and PW==[('pat@friend.co','longenough-1234')])
   # owner and friend on the same computer
   fr=json.dumps(DBF,sort_keys=True);A.goto(L);enter(A,'me@x.co');A.set_input_files('#pf',PLAN);A.wait_for_timeout(1500);ok("the owner's plan still loads",TITLE in A.inner_text('#m') and len(DB)==6);go(A,'progress');ok('and keeps the money log','Money' in A.inner_text('#m'))

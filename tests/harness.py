@@ -1,9 +1,13 @@
 # Shared by the tests: a local copy of the app and a fake Supabase.
-import json,re,sys,pathlib,time,base64,functools,http.server,threading
+import atexit,os,shutil,tempfile,json,re,sys,pathlib,time,base64,functools,http.server,threading
 from urllib.parse import urlparse,parse_qs
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 PLAN=sys.argv[1]
+# Most tests check the full layout. They get a temporary copy of the plan with Show everything on. SIMPLE=1 keeps the plan as it is.
+if not os.environ.get('SIMPLE'):
+  _d=json.loads(pathlib.Path(PLAN).read_text('utf-8'));_d['docs']['plan/core'].setdefault('view',{})['full']=1
+  _f=pathlib.Path(tempfile.mkdtemp())/'plan.json';_f.write_text(json.dumps(_d),'utf-8');PLAN=str(_f);atexit.register(shutil.rmtree,_f.parent,True)
 TITLE=json.loads(pathlib.Path(PLAN).read_text('utf-8'))['docs']['plan/core']['title']
 BAD=[]
 http.server.SimpleHTTPRequestHandler.log_message=lambda *a:0

@@ -66,9 +66,13 @@ Own order: `plan/core` holds `dord` (action ids) and `gord` (goal ids), set in t
 - Android keeps details for a few days, so past days never shrink and partly forgotten days are skipped.
 
 ## Layout
+- Two layouts. Simple is the default for everyone: three pages (Today, Goals, Review), Plan opened from Goals, one Edit button, plain words. Full is the older five pages, turned on with "Show everything" (Account, What my pages show).
+- `plan/core.view` holds the choice and syncs: `full`, or single extras `scr`, `drift`, `en`, `areas`. `full()`, `ext(k)` and `wd(plain, old)` read it. Hiding a part never deletes its data. Both layouts must keep working.
+- Simple pages: `dayS1`, `review`, `addg1`, `acct1`, `A.edit`. `progD` holds parts shared by Progress and Review. Simple words: "top 3" for must-dos, "I got distracted" for drifts, week numbers for cycles.
+- `tests/simple_test.py` tests the simple layout. The harness turns the full layout on for the older tests.
 - The owner has ADHD and wants it minimal. The main page is only: cycles, today, this week. Put anything new behind a tap (More, a goal, or a folded line on Progress), not on the main page.
 - Every window is the one `#dlg`. A tap outside closes it; unsaved typing needs a second tap.
-- Every task has a time button. There is no schedule page.
+- In the full layout every task has a time button. In the simple one, only tasks that have a time; others are set under Edit. There is no schedule page.
 
 ## Goal pictures
 - Drawings are code. The owner's photos are rows `plan/pic-<goal id>` or `plan/pic-my-<id>` with `img` (a small JPEG) and `cap`. `store.js` skips them, `getPics` fetches them when Goals opens, and they are not in daily copies. Never add personal photos, names or logos to the repo.
@@ -85,4 +89,4 @@ Later: the workflow's `actions/*` v4 steps give deprecation warnings and need ne
 
 ## Test
 `pip install playwright && playwright install chromium`, then
-`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art`, `drums`, `lock`, `edit`, `goal` and `friend`. They can run at the same time.
+`python tests/NAME_test.py PATH_TO_PLAN_FILE` for each of `sync`, `focus`, `habit`, `time`, `screen`, `art`, `drums`, `lock`, `edit`, `goal`, `order`, `join`, `simple` and `friend`. They can run at the same time.
